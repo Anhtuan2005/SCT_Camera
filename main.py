@@ -88,8 +88,8 @@ def main() -> None:
     app = create_app(runtime)
 
     web_settings = settings.get("web", {})
-    host = str(web_settings.get("host", "0.0.0.0"))
-    port = int(web_settings.get("port", 8000))
+    host = str(os.getenv("SCT_CAMERA_HOST") or web_settings.get("host", "0.0.0.0"))
+    port = int(os.getenv("SCT_CAMERA_PORT") or web_settings.get("port", 8000))
     for url in _dashboard_urls(host, port):
         logger.info("Dashboard URL: %s", url)
     uvicorn.run(

@@ -1,0 +1,31 @@
+services:
+  sct-camera:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        # Override to https://download.pytorch.org/whl/cu124 for NVIDIA GPU hosts
+        TORCH_INDEX_URL: https://download.pytorch.org/whl/cpu
+        INSTALL_INSIGHTFACE: "false"
+    container_name: sct-camera
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      SCT_CAMERA_HOST: ${SCT_CAMERA_HOST:-0.0.0.0}
+      SCT_CAMERA_PORT: ${SCT_CAMERA_PORT:-8000}
+    ports:
+      - "${SCT_CAMERA_PORT:-8000}:8000"
+    volumes:
+      - ./config:/app/config
+      - ./data:/app/data
+      - ./logs:/app/logs
+      - ./models:/app/models
+    # Uncomment below on Linux hosts with NVIDIA Container Toolkit + CUDA build:
+    # deploy:
+    #   resources:
+    #     reservations:
+    #       devices:
+    #         - driver: nvidia
+    #           count: 1
+    #           capabilities: [gpu]

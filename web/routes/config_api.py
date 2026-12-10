@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import Any
 
 from fastapi import APIRouter, HTTPException, Query, Request
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 router = APIRouter(prefix="/api")
 
@@ -67,6 +67,35 @@ class BehaviorEventLabelPayload(BaseModel):
 
     label: str
     notes: str = ""
+
+
+class SirenSettingsPayload(BaseModel):
+    """Safe siren settings updatable through the HTTP API (no shell command override)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    enabled: bool | None = None
+    duration_seconds: float | None = Field(default=None, ge=0.1, le=60.0)
+    frequency_hz: int | None = Field(default=None, ge=100, le=10000)
+    cooldown_seconds: float | None = Field(default=None, ge=0.0, le=3600.0)
+
+
+class SettingsUpdatePayload(BaseModel):
+    """Validated top-level settings allowlist for PUT /api/settings."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    locale: str | None = Field(default=None, pattern="^(en|vi)$")
+    telegram: dict[str, Any] | None = None
+    discord: dict[str, Any] | None = None
+    detection: dict[str, Any] | None = None
+    pose: dict[str, Any] | None = None
+    tracking: dict[str, Any] | None = None
+    behavior: dict[str, Any] | None = None
+    fall_detection: dict[str, Any] | None = None
+    behavior_learning: dict[str, Any] | None = None
+    pipeline: dict[str, Any] | None = None
+    siren: SirenSettingsPayload | None = None
 
 
 @router.get("/cameras")
@@ -180,10 +209,27 @@ async def test_discord(request: Request) -> dict[str, bool]:
     return {"sent": sent}
 
 
+def _redact_settings_response(settings: dict[str, Any]) -> dict[str, Any]:
+    """Strip secrets before returning settings over HTTP."""
+    redacted = {key: value for key, value in settings.items() if key != "web"}
+    if isinstance(redacted.get("telegram"), dict):
+        redacted["telegram"] = {
+            **redacted["telegram"],
+            "bot_token": "***" if redacted["telegram"].get("bot_token") else "",
+        }
+    if isinstance(redacted.get("discord"), dict):
+        redacted["discord"] = {
+            **redacted["discord"],
+            "webhook_url": "***" if redacted["discord"].get("webhook_url") else "",
+        }
+    return redacted
+
+
 @router.put("/settings")
-def update_settings(request: Request, payload: dict[str, Any]) -> dict[str, Any]:
-    """Update global settings."""
-    return request.app.state.runtime.update_settings(payload)
+def update_settings(request: Request, payload: SettingsUpdatePayload) -> dict[str, Any]:
+    """Update validated global runtime settings."""
+    updated = request.app.state.runtime.update_settings(payload.model_dump(exclude_none=True))
+    return _redact_settings_response(updated)
 
 
 @router.post("/detection/toggle/{cam_id}")

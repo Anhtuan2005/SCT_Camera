@@ -51,8 +51,10 @@ class IntrusionDetector:
         self,
         reset_frames: int = 30,
         allowed_classes: Iterable[str] | str | None = None,
+        zone_alerts_enabled: bool = False,
     ) -> None:
         self.reset_frames = reset_frames
+        self.zone_alerts_enabled = bool(zone_alerts_enabled)
         if isinstance(allowed_classes, str):
             allowed_classes = [allowed_classes]
         self.allowed_classes = {
@@ -77,8 +79,19 @@ class IntrusionDetector:
         frame_shape: tuple[int, int, int],
         timestamp: datetime,
     ) -> list[dict[str, Any]]:
-        """Return intrusion alerts for inbound person line crossings."""
+        """Return intrusion alerts for inbound line crossings and configured ROI zones."""
         alerts: list[dict[str, Any]] = []
+        if self.zone_alerts_enabled:
+            alerts.extend(
+                self._analyze_zones(
+                    camera_id,
+                    camera_name,
+                    objects,
+                    zones,
+                    frame_shape,
+                    timestamp,
+                )
+            )
         alerts.extend(
             self._analyze_lines(
                 camera_id,
@@ -109,7 +122,11 @@ class IntrusionDetector:
         timestamp: datetime,
     ) -> list[dict[str, Any]]:
         alerts: list[dict[str, Any]] = []
-        intrusion_zones = [zone for zone in zones if zone.applies_to("intrusion")]
+        intrusion_zones = [
+            zone
+            for zone in zones
+            if zone.applies_to("intrusion") and not zone.auto_generated
+        ]
         active_zone_keys = {(camera_id, zone.id) for zone in intrusion_zones}
 
         for zone in intrusion_zones:

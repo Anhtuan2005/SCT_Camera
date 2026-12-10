@@ -283,7 +283,7 @@
         <div class="form-grid">
           <label>
             Bot token
-            <input name="bot_token" type="password" value="{{ settings.telegram.bot_token }}">
+            <input name="bot_token" type="password" value="" autocomplete="new-password" placeholder="{{ 'Configured (leave blank to keep)' if settings.telegram.bot_token else 'Enter bot token' }}">
           </label>
           <label>
             Chat ID
@@ -312,7 +312,7 @@
         <div class="form-grid">
           <label>
             Webhook URL
-            <input name="webhook_url" type="password" value="{{ settings.discord.webhook_url | default('') }}">
+            <input name="webhook_url" type="password" value="" autocomplete="new-password" placeholder="{{ 'Configured (leave blank to keep)' if settings.discord.webhook_url else 'https://discord.com/api/webhooks/...' }}">
           </label>
           <label>
             Username

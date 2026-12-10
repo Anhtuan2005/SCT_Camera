@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import os
 import platform
 from typing import Any
 
@@ -38,6 +39,16 @@ class SirenController:
 
         self._last_trigger_at = now
         if self.mode == "command" and self.command:
+            allow_command = os.getenv("SCT_CAMERA_ALLOW_SIREN_COMMAND", "").strip().lower() in {
+                "1",
+                "true",
+                "yes",
+            }
+            if not allow_command:
+                logger.warning(
+                    "Siren shell command blocked; set SCT_CAMERA_ALLOW_SIREN_COMMAND=1 to opt in"
+                )
+                return False
             return await self._run_command()
         return await asyncio.to_thread(self._beep)
 

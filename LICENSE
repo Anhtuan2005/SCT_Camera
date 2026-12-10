@@ -1,0 +1,23 @@
+Copyright (c) 2026 Anh Tuan. All Rights Reserved.
+
+PROPRIETARY — PORTFOLIO & ACADEMIC REVIEW ONLY
+
+Permission is granted solely to view this repository for educational,
+academic evaluation, recruitment, or portfolio review purposes.
+
+Without prior written permission from the copyright holder, you may NOT:
+  - Copy, redistribute, sublicense, or sell any portion of this codebase;
+  - Deploy or integrate this codebase into commercial products or services;
+  - Create derivative works for commercial or production use.
+
+Commercial Licensing:
+  Custom deployments and perpetual non-exclusive business licenses built on
+  this core pipeline are available separately by written agreement.
+
+Third-Party Components Notice:
+  This project integrates third-party open-source dependencies governed by
+  their own respective licenses, including:
+  - Ultralytics YOLO11 (AGPL-3.0; commercial license available from Ultralytics)
+  - InsightFace (MIT code; pretrained model weights are non-commercial research only)
+  - FastAPI, OpenCV, PyTorch, ONNX Runtime, ByteTrack, and other packages listed
+    in requirements.txt under their respective permissive licenses.

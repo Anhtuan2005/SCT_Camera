@@ -364,16 +364,16 @@
     telegramForm?.addEventListener("submit", async (event) => {
       event.preventDefault();
       const form = new FormData(telegramForm);
+      const botToken = String(form.get("bot_token") || "").trim();
+      const telegramPayload = {
+        chat_id: form.get("chat_id"),
+        enabled: form.get("enabled") === "on",
+        cooldown_seconds: Number(form.get("cooldown_seconds") || 10),
+      };
+      if (botToken) telegramPayload.bot_token = botToken;
       await request("/api/settings", {
         method: "PUT",
-        body: JSON.stringify({
-          telegram: {
-            bot_token: form.get("bot_token"),
-            chat_id: form.get("chat_id"),
-            enabled: form.get("enabled") === "on",
-            cooldown_seconds: Number(form.get("cooldown_seconds") || 10),
-          },
-        }),
+        body: JSON.stringify({ telegram: telegramPayload }),
       });
       toast("Settings saved", "Telegram configuration updated");
     });
@@ -382,16 +382,16 @@
     discordForm?.addEventListener("submit", async (event) => {
       event.preventDefault();
       const form = new FormData(discordForm);
+      const webhookUrl = String(form.get("webhook_url") || "").trim();
+      const discordPayload = {
+        username: form.get("username") || "SCT Camera",
+        enabled: form.get("enabled") === "on",
+        max_retries: Number(form.get("max_retries") || 3),
+      };
+      if (webhookUrl) discordPayload.webhook_url = webhookUrl;
       await request("/api/settings", {
         method: "PUT",
-        body: JSON.stringify({
-          discord: {
-            webhook_url: form.get("webhook_url"),
-            username: form.get("username") || "SCT Camera",
-            enabled: form.get("enabled") === "on",
-            max_retries: Number(form.get("max_retries") || 3),
-          },
-        }),
+        body: JSON.stringify({ discord: discordPayload }),
       });
       toast("Settings saved", "Discord configuration updated");
     });

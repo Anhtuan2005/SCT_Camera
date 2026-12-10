@@ -49,6 +49,7 @@ class BehaviorEngine:
         self.intrusion = IntrusionDetector(
             reset_frames=int(behavior.get("intrusion_reset_frames", 30)),
             allowed_classes=behavior.get("intrusion_classes", ["person"]),
+            zone_alerts_enabled=bool(behavior.get("intrusion_zone_enabled", False)),
         )
         self.loitering = LoiteringDetector(
             default_threshold_seconds=float(

@@ -29,6 +29,7 @@ class TelegramBot:
         self.chat_id = str(telegram.get("chat_id", "")).strip()
         self.enabled = bool(telegram.get("enabled", True))
         self.max_retries = int(telegram.get("max_retries", 3))
+        self.locale = str(settings.get("locale", "en")).strip().lower()
         self.timeout = httpx.Timeout(20.0, connect=10.0)
         self._client: httpx.AsyncClient | None = None
 
@@ -143,7 +144,8 @@ class TelegramBot:
         )
         details = self._escape(str(alert.get("details", "")))
         action = self._escape(str(alert.get("recommended_action", "")).strip())
-        action_line = f"☎️ Hành động: {action}\n" if action else ""
+        action_prefix = "Hành động" if self.locale == "vi" else "Action"
+        action_line = f"☎️ {action_prefix}: {action}\n" if action else ""
 
         return (
             "──────────────────\n"

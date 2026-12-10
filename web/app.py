@@ -427,7 +427,13 @@ class RuntimeState:
         camera_id = self._safe_id(camera_id)
         with self._lock:
             is_new_source = camera_id not in self.cameras
-        if is_new_source:
+            auto_apply_profile = bool(
+                self.settings.get("pipeline", {}).get(
+                    "auto_apply_max_quality_profile",
+                    True,
+                )
+            )
+        if is_new_source and auto_apply_profile:
             self.update_settings(copy.deepcopy(MAX_QUALITY_RUNTIME_SETTINGS))
 
         with self._lock:
@@ -615,7 +621,20 @@ class RuntimeState:
     def update_settings(self, payload: dict[str, Any]) -> dict[str, Any]:
         """Deep-merge settings, persist them, and apply runtime-safe changes."""
         with self._lock:
-            updated_settings = self._deep_merge(copy.deepcopy(self.settings), payload)
+            sanitized_payload = copy.deepcopy(payload)
+            if (
+                isinstance(sanitized_payload.get("telegram"), dict)
+                and sanitized_payload["telegram"].get("bot_token") == ""
+                and self.settings.get("telegram", {}).get("bot_token")
+            ):
+                sanitized_payload["telegram"].pop("bot_token", None)
+            if (
+                isinstance(sanitized_payload.get("discord"), dict)
+                and sanitized_payload["discord"].get("webhook_url") == ""
+                and self.settings.get("discord", {}).get("webhook_url")
+            ):
+                sanitized_payload["discord"].pop("webhook_url", None)
+            updated_settings = self._deep_merge(copy.deepcopy(self.settings), sanitized_payload)
             updated_settings = _enforce_required_runtime_settings(updated_settings)
 
             # Try detector update first; rollback if it fails.

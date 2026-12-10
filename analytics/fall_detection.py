@@ -76,6 +76,7 @@ class FallDetector:
             0.0, float(cfg.get("max_down_motion_ratio", 0.08))
         )
         self.emergency_number = str(cfg.get("emergency_number", "115")).strip()
+        self.locale = str(cfg.get("locale", settings.get("locale", "vi"))).strip().lower()
         self._states: dict[tuple[str, int], _FallCandidate] = {}
 
     def reset_camera(self, camera_id: str) -> None:
@@ -414,19 +415,32 @@ class FallDetector:
         *,
         occluded: bool = False,
     ) -> dict[str, Any]:
-        details = (
-            f"Người này chuyển từ {state.pre_lying_label} sang nằm, sau đó bị che khuất "
-            f"hoặc mất dấu và chưa quan sát thấy đứng dậy sau {down_seconds:.0f} giây."
-            if occluded
-            else (
-                f"Người này chuyển từ {state.pre_lying_label} sang nằm và "
-                f"chưa đứng dậy sau {down_seconds:.0f} giây."
+        if self.locale == "en":
+            title = "POSSIBLE FALL DETECTED"
+            details = (
+                f"Person transitioned from {state.pre_lying_label} to lying, then became occluded "
+                f"or lost from view without recovery after {down_seconds:.0f}s."
+                if occluded
+                else (
+                    f"Person transitioned from {state.pre_lying_label} to lying and "
+                    f"has not stood up after {down_seconds:.0f}s."
+                )
             )
-        )
+        else:
+            title = "CÓ THỂ CÓ NGƯỜI BỊ NGÃ"
+            details = (
+                f"Người này chuyển từ {state.pre_lying_label} sang nằm, sau đó bị che khuất "
+                f"hoặc mất dấu và chưa quan sát thấy đứng dậy sau {down_seconds:.0f} giây."
+                if occluded
+                else (
+                    f"Người này chuyển từ {state.pre_lying_label} sang nằm và "
+                    f"chưa đứng dậy sau {down_seconds:.0f} giây."
+                )
+            )
         return self._base_alert(
             "possible_fall",
             "critical",
-            "CÓ THỂ CÓ NGƯỜI BỊ NGÃ",
+            title,
             "initial",
             camera_id,
             camera_name,
@@ -459,7 +473,28 @@ class FallDetector:
         *,
         occluded: bool = False,
     ) -> dict[str, Any]:
-        if occluded:
+        if self.locale == "en":
+            if occluded:
+                title = (
+                    "REMINDER: POSSIBLE FALLEN PERSON STILL OCCLUDED"
+                    if reminder
+                    else "URGENT: POSSIBLE FALLEN PERSON OCCLUDED"
+                )
+                details = (
+                    "Camera detected a transition to lying before the person became occluded "
+                    f"with no observed recovery for {down_seconds:.0f}s. Check immediately."
+                )
+            else:
+                title = (
+                    "REMINDER: FALLEN PERSON STILL UNRESPONSIVE"
+                    if reminder
+                    else "URGENT: FALLEN PERSON UNRESPONSIVE"
+                )
+                details = (
+                    "Camera detected a fall with minimal movement for "
+                    f"{down_seconds:.0f}s. This may be a medical emergency."
+                )
+        elif occluded:
             title = (
                 "NHẮC LẠI: NGƯỜI CÓ THỂ BỊ NGÃ VẪN BỊ CHE KHUẤT"
                 if reminder
@@ -513,10 +548,18 @@ class FallDetector:
         now: float,
     ) -> dict[str, Any]:
         assert state.became_lying_at is not None
+        if self.locale == "en":
+            title = "POSTURE RECOVERY DETECTED"
+            details = f"Previously alerted person returned to a stable {obj.pose_label} posture."
+            action = "Verify in person or via live view to confirm the person is safe."
+        else:
+            title = "ĐÃ PHÁT HIỆN THAY ĐỔI TƯ THẾ"
+            details = f"Người được cảnh báo đã chuyển sang tư thế {obj.pose_label} ổn định."
+            action = "Vẫn nên liên hệ hoặc đến kiểm tra để chắc chắn người đó an toàn."
         return self._base_alert(
             "fall_recovery",
             "info",
-            "ĐÃ PHÁT HIỆN THAY ĐỔI TƯ THẾ",
+            title,
             "recovery",
             camera_id,
             camera_name,
@@ -525,8 +568,8 @@ class FallDetector:
             state,
             now - state.became_lying_at,
             self._recent_motion_ratio(obj),
-            f"Người được cảnh báo đã chuyển sang tư thế {obj.pose_label} ổn định.",
-            "Vẫn nên liên hệ hoặc đến kiểm tra để chắc chắn người đó an toàn.",
+            details,
+            action,
             siren=False,
             threshold_seconds=self.recovery_confirm_seconds,
         )
@@ -585,6 +628,16 @@ class FallDetector:
         return alert
 
     def _emergency_action(self) -> str:
+        if self.locale == "en":
+            emergency = (
+                f"call emergency services ({self.emergency_number}) immediately"
+                if self.emergency_number
+                else "call local emergency services immediately"
+            )
+            return (
+                "Check the live camera and assist immediately. If the person is unresponsive, "
+                f"having trouble breathing, or showing stroke symptoms, {emergency}."
+            )
         emergency = (
             f"gọi cấp cứu {self.emergency_number} ngay"
             if self.emergency_number

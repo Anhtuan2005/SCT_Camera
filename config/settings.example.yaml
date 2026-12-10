@@ -1,6 +1,8 @@
 # Safe defaults copied to config/settings.yaml on the first run.
 # Local credentials and machine-specific settings stay outside Git.
 
+locale: en
+
 telegram:
   enabled: false
   bot_token: ""
@@ -53,6 +55,7 @@ tracking:
     downscale: 2
 
 behavior:
+  intrusion_zone_enabled: true
   loitering_threshold_seconds: 30
   intrusion_reset_frames: 30
   stranger_watch_seconds: 180
@@ -71,6 +74,7 @@ siren:
   enabled: false
 
 pipeline:
+  auto_apply_max_quality_profile: false
   frame_skip: 2
   reconnect_delay: 5
   max_reconnect_attempts: 10

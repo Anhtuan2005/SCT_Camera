@@ -23,6 +23,7 @@ class DiscordBot:
         self.enabled = bool(discord.get("enabled", False))
         self.username = str(discord.get("username", "SCT Camera")).strip() or "SCT Camera"
         self.max_retries = int(discord.get("max_retries", 3))
+        self.locale = str(settings.get("locale", "en")).strip().lower()
         self.timeout = httpx.Timeout(20.0, connect=10.0)
         self._client: httpx.AsyncClient | None = None
 
@@ -114,7 +115,8 @@ class DiscordBot:
         )
         details = str(alert.get("details", ""))
         action = str(alert.get("recommended_action", "")).strip()
-        action_line = f"\n**Hành động:** {action}" if action else ""
+        action_prefix = "Hành động" if self.locale == "vi" else "Action"
+        action_line = f"\n**{action_prefix}:** {action}" if action else ""
 
         return (
             f"{icon} **[{title}]** - {camera_name}\n"
